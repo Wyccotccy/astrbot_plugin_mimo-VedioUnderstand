@@ -1,0 +1,77 @@
+{
+  "api_key": {
+    "description": "MiMo API Key",
+    "type": "string",
+    "hint": "从小米 MiMo 开放平台获取: https://platform.xiaomimimo.com",
+    "obvious_hint": true,
+    "default": ""
+  },
+  "model": {
+    "description": "视频理解模型",
+    "type": "string",
+    "options": [
+      "mimo-v2.6-flash",
+      "mimo-v2.6-pro",
+      "mimo-v2.6-pro-ultraspeed"
+    ],
+    "hint": "flash 便宜快速，pro 效果更好",
+    "default": "mimo-v2.6-flash"
+  },
+  "fps": {
+    "description": "视频抽帧帧率 fps",
+    "type": "float",
+    "hint": "范围 0.1~10，默认 2。越高时序细节越精细，Token 消耗越多",
+    "default": 2.0
+  },
+  "media_resolution": {
+    "description": "视频帧分辨率档次",
+    "type": "string",
+    "options": [
+      "default",
+      "max"
+    ],
+    "hint": "max 提升小物体/细节识别能力，Token 消耗更高",
+    "default": "default"
+  },
+  "max_videos": {
+    "description": "单条消息最多解析的视频数量",
+    "type": "int",
+    "default": 1
+  },
+  "timeout": {
+    "description": "MiMo 请求超时时间（秒）",
+    "type": "int",
+    "default": 180
+  },
+  "size_exceed_action": {
+    "description": "视频超过大小上限时的处理方式",
+    "type": "string",
+    "options": [
+      "compress",
+      "skip"
+    ],
+    "hint": "compress=压缩到 720P 10fps 后再 Base64（需服务器安装 ffmpeg）；skip=跳过该视频",
+    "default": "compress"
+  },
+  "max_video_mb": {
+    "description": "视频大小上限（MB，超过触发上面的处理方式）",
+    "type": "int",
+    "hint": "MiMo 要求 Base64 字符串不超过 50MB，建议不超过 35",
+    "default": 35
+  },
+  "compress_timeout": {
+    "description": "ffmpeg 压缩超时时间（秒）",
+    "type": "int",
+    "default": 300
+  },
+  "describe_prompt": {
+    "description": "视频转述任务的提示词",
+    "type": "text",
+    "default": "请详细转述这段视频的内容，包括画面主体、场景、发生的事件、出现的文字信息、对话或音频要点（如有）。如果视频与用户的问题相关，请着重描述与问题相关的部分。"
+  },
+  "notify_progress": {
+    "description": "解析期间在聊天中发送进度/错误提示",
+    "type": "bool",
+    "default": true
+  }
+}

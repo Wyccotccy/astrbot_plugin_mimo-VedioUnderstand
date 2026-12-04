@@ -1,0 +1,6 @@
+name: astrbot_plugin_mimo_video
+display_name: MiMo 视频理解
+desc: 使用小米 MiMo 视频理解模型解析用户发送给 AI 的视频，将内容转述注入对话上下文后由主 AI 回复。
+version: v1.2.1
+author: Wyccotccy
+repo: ""
