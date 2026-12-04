@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MiMo 视频理解</title>
+    <style>
+      :root {
+        --bg: #f5f6f8;
+        --card: #ffffff;
+        --text: #1f2329;
+        --text-sub: #6b7280;
+        --border: #e5e7eb;
+        --accent: #4f7cff;
+        --accent-weak: #eef2ff;
+        --ok: #16a34a;
+        --ok-weak: #dcfce7;
+        --fail: #dc2626;
+        --fail-weak: #fee2e2;
+        --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      }
+      [data-theme="dark"] {
+        --bg: #17181c;
+        --card: #22242a;
+        --text: #e7e9ee;
+        --text-sub: #9aa0ab;
+        --border: #34373f;
+        --accent: #7c9bff;
+        --accent-weak: #2a3350;
+        --ok: #4ade80;
+        --ok-weak: #14321f;
+        --fail: #f87171;
+        --fail-weak: #3a1a1a;
+        --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 20px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+      }
+      .topbar h1 { margin: 0; font-size: 18px; font-weight: 600; }
+      .sub { margin: 2px 0 0; color: var(--text-sub); font-size: 12px; }
+      .actions { display: flex; gap: 8px; }
+      .btn {
+        padding: 6px 14px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--card);
+        color: var(--text);
+        cursor: pointer;
+        font-size: 13px;
+        transition: opacity 0.15s;
+      }
+      .btn:hover { opacity: 0.85; }
+      .btn.danger { color: var(--fail); border-color: var(--fail); }
+      .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+      .banner {
+        padding: 10px 14px;
+        border-radius: 8px;
+        background: var(--fail-weak);
+        color: var(--fail);
+        margin-bottom: 14px;
+        font-size: 13px;
+        word-break: break-all;
+      }
+      .hidden { display: none; }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+      .stat-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 16px;
+        box-shadow: var(--shadow);
+      }
+      .stat-label { color: var(--text-sub); font-size: 12px; }
+      .stat-value { font-size: 20px; font-weight: 600; margin-top: 4px; }
+      .records-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+      .records-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
+      .count { color: var(--text-sub); font-size: 12px; }
+      .list { display: flex; flex-direction: column; gap: 10px; }
+      .empty {
+        padding: 32px;
+        text-align: center;
+        color: var(--text-sub);
+        background: var(--card);
+        border: 1px dashed var(--border);
+        border-radius: 10px;
+      }
+      .record {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 16px;
+        box-shadow: var(--shadow);
+      }
+      .record-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 9px;
+        border-radius: 999px;
+        font-size: 12px;
+      }
+      .badge.success { background: var(--ok-weak); color: var(--ok); }
+      .badge.failed { background: var(--fail-weak); color: var(--fail); }
+      .badge.reply { background: var(--accent-weak); color: var(--accent); }
+      .meta { color: var(--text-sub); font-size: 12px; }
+      .meta-item + .meta-item::before { content: "·"; margin: 0 5px; }
+      details { margin-top: 8px; }
+      summary { cursor: pointer; color: var(--accent); font-size: 13px; user-select: none; }
+      .desc {
+        margin: 8px 0 0;
+        padding: 10px 12px;
+        background: var(--bg);
+        border-radius: 8px;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-size: 13px;
+      }
+      .error-text {
+        margin: 8px 0 0;
+        padding: 10px 12px;
+        background: var(--fail-weak);
+        color: var(--fail);
+        border-radius: 8px;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="titles">
+        <h1>MiMo 视频理解</h1>
+        <p class="sub">解析记录与运行统计（仅记录唤醒 AI 后成功进入解析流程的视频）</p>
+      </div>
+      <div class="actions">
+        <button id="btn-refresh" class="btn">刷新</button>
+        <button id="btn-clear" class="btn danger">清空记录</button>
+      </div>
+    </header>
+
+    <div id="banner" class="banner hidden"></div>
+
+    <section id="stats" class="stats"></section>
+
+    <section class="records">
+      <div class="records-head">
+        <h2>解析记录</h2>
+        <span id="count" class="count"></span>
+      </div>
+      <div id="list" class="list">
+        <div class="empty">加载中……</div>
+      </div>
+    </section>
+
+    <script type="module">
+      const $stats = document.getElementById("stats");
+      const $list = document.getElementById("list");
+      const $count = document.getElementById("count");
+      const $banner = document.getElementById("banner");
+      const $btnRefresh = document.getElementById("btn-refresh");
+      const $btnClear = document.getElementById("btn-clear");
+
+      function wait(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+
+      async function ensureBridge(totalTimeoutMs = 8000) {
+        let deadline = Date.now() + totalTimeoutMs;
+        while (!window.AstrBotPluginView && Date.now() < deadline) {
+          await wait(200);
+        }
+        return window.AstrBotPluginView || null;
+      }
+
+      function esc(s) {
+        const div = document.createElement("div");
+        div.textContent = String(s ?? "");
+        return div.innerHTML;
+      }
+
+      function showBanner(msg) {
+        $banner.textContent = msg;
+        $banner.classList.remove("hidden");
+      }
+
+      function hideBanner() {
+        $banner.classList.add("hidden");
+      }
+
+      function renderFatal(msg) {
+        $stats.innerHTML = "";
+        $count.textContent = "";
+        $list.innerHTML = `
+          <div class="empty">
+            ${esc(msg)}
+            <br /><br />
+            <button class="btn" id="btn-retry">重试</button>
+          </div>`;
+        document.getElementById("btn-retry").addEventListener("click", () => location.reload());
+      }
+
+      function fmtTime(ts) {
+        if (!ts) return "-";
+        const d = new Date(ts * 1000);
+        return d.toLocaleString("zh-CN", { hour12: false });
+      }
+
+      function statCard(label, value) {
+        return `
+          <div class="stat-card">
+            <div class="stat-label">${esc(label)}</div>
+            <div class="stat-value">${esc(value)}</div>
+          </div>`;
+      }
+
+      function recordCard(r) {
+        const ok = r.status === "success";
+        const statusBadge = `<span class="badge ${ok ? "success" : "failed"}">${
+          ok ? "成功" : "失败"
+        }</span>`;
+        const sourceBadge =
+          r.source === "引用消息"
+            ? `<span class="badge reply">引用视频</span>`
+            : `<span class="badge reply">直接发送</span>`;
+
+        const usage = r.usage || {};
+        const tokenParts = [];
+        if (usage.total_tokens) tokenParts.push(`${usage.total_tokens} tokens`);
+        if (usage.video_tokens) tokenParts.push(`视频 ${usage.video_tokens}`);
+        if (usage.audio_tokens) tokenParts.push(`音频 ${usage.audio_tokens}`);
+
+        const metas = [
+          fmtTime(r.time),
+          r.sender || "-",
+          `会话 ${r.session_id || "-"}`,
+          r.model || "-",
+          `耗时 ${r.elapsed ?? 0}s`,
+          tokenParts.join(" / "),
+        ]
+          .filter((x) => x && x !== "-")
+          .map((x) => `<span class="meta-item">${esc(x)}</span>`)
+          .join("");
+
+        let body = "";
+        if (ok) {
+          body = `
+            <details>
+              <summary>查看视频转述内容</summary>
+              <p class="desc">${esc(r.description)}</p>
+            </details>`;
+        } else {
+          body = `<p class="error-text">${esc(r.error || "未知错误")}</p>`;
+        }
+
+        return `
+          <div class="record">
+            <div class="record-top">
+              ${statusBadge}
+              ${sourceBadge}
+              <span class="meta">${metas}</span>
+            </div>
+            ${body}
+          </div>`;
+      }
+
+      async function load(bridge) {
+        hideBanner();
+        $btnRefresh.disabled = true;
+        try {
+          const data = await bridge.apiGet("records");
+          const { records, stats } = data;
+
+          $stats.innerHTML = [
+            statCard("总解析次数", stats.total),
+            statCard("成功", stats.success),
+            statCard("失败", stats.failed),
+            statCard("累计 Token", stats.total_tokens),
+            statCard("平均耗时", `${stats.avg_elapsed}s`),
+          ].join("");
+
+          $count.textContent = `共 ${records.length} 条`;
+          $list.innerHTML = records.length
+            ? records.map(recordCard).join("")
+            : `<div class="empty">暂无解析记录。在群里 @AI 并发送或引用一个视频即可触发解析。</div>`;
+        } catch (e) {
+          showBanner(`加载失败：${e.message || e}`);
+          if (!$stats.innerHTML) {
+            $list.innerHTML = `<div class="empty">数据加载失败，请点击"刷新"重试。</div>`;
+          }
+        } finally {
+          $btnRefresh.disabled = false;
+        }
+      }
+
+      async function main() {
+        const bridge = await ensureBridge();
+        if (!bridge) {
+          $btnRefresh.disabled = true;
+          $btnClear.disabled = true;
+          renderFatal(
+            "无法连接 Dashboard 桥接服务（bridge-sdk 加载失败）。请尝试：1) 刷新页面；2) 退出并重新登录 WebUI 后再进入本视图；3) 检查浏览器是否禁用了 Cookie。"
+          );
+          return;
+        }
+        await bridge.ready();
+        $btnRefresh.addEventListener("click", () => load(bridge));
+        $btnClear.addEventListener("click", async () => {
+          if (!confirm("确定清空所有解析记录？该操作不可恢复。")) return;
+          $btnClear.disabled = true;
+          try {
+            await bridge.apiPost("clear", {});
+            await load(bridge);
+          } catch (e) {
+            showBanner(`清空失败：${e.message || e}`);
+          } finally {
+            $btnClear.disabled = false;
+          }
+        });
+        await load(bridge);
+      }
+
+      main().catch((e) => {
+        renderFatal(`页面初始化失败：${e.message || e}`);
+      });
+    </script>
+  </body>
+</html>
